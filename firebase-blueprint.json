@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Restaurant menu category editable by owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "nameAr": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "descriptionEn": { "type": "string", "maxLength": 240 },
+        "descriptionAr": { "type": "string", "maxLength": 240 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["official_menu", "custom_addition"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nameEn", "nameAr", "descriptionEn", "descriptionAr", "sortOrder", "active", "source", "createdAt", "updatedAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Product entry with bilingual fields, separate sandwich/meal pricing, extras, and verification flags.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameAr": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "descriptionEn": { "type": "string", "maxLength": 600 },
+        "descriptionAr": { "type": "string", "maxLength": 600 },
+        "ingredientsEn": { "type": "array" },
+        "ingredientsAr": { "type": "array" },
+        "imageUrl": { "type": "string", "maxLength": 1024 },
+        "swatchHex": { "type": "string", "maxLength": 16, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "pricingMode": { "type": "string", "enum": ["sandwich_meal", "single", "combo_pack"] },
+        "sandwichPrice": { "type": "number" },
+        "mealPrice": { "type": "number" },
+        "singlePrice": { "type": "number" },
+        "mealIncludesEn": { "type": "string", "maxLength": 300 },
+        "mealIncludesAr": { "type": "string", "maxLength": 300 },
+        "portionLabelEn": { "type": "string", "maxLength": 120 },
+        "portionLabelAr": { "type": "string", "maxLength": 120 },
+        "spiceOptions": { "type": "array" },
+        "allowExtraCrispy": { "type": "boolean" },
+        "allowSauceAddon": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "available": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["official_menu", "custom_addition"] },
+        "confirmationStatus": { "type": "string", "enum": ["verified", "needs_confirmation"] },
+        "confirmationNoteEn": { "type": "string", "maxLength": 400 },
+        "confirmationNoteAr": { "type": "string", "maxLength": 400 },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "categoryId", "nameEn", "nameAr", "descriptionEn", "descriptionAr", "ingredientsEn", "ingredientsAr", "imageUrl", "swatchHex", "pricingMode", "mealIncludesEn", "mealIncludesAr", "portionLabelEn", "portionLabelAr", "spiceOptions", "allowExtraCrispy", "allowSauceAddon", "available", "source", "confirmationStatus", "confirmationNoteEn", "confirmationNoteAr", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Editable storefront content, banners, hours, demo contact links, and branches.",
+      "type": "object",
+      "properties": {
+        "brandNameEn": { "type": "string", "maxLength": 80 },
+        "brandNameAr": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "taxNoticeEn": { "type": "string", "maxLength": 200 },
+        "taxNoticeAr": { "type": "string", "maxLength": 200 },
+        "menuReferenceDate": { "type": "string", "maxLength": 60 },
+        "branches": { "type": "array" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "seeded": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandNameEn", "brandNameAr", "phone", "taxNoticeEn", "taxNoticeAr", "menuReferenceDate", "branches", "currency", "seeded", "updatedAt"]
+    },
+    "Promotion": {
+      "title": "Promotion",
+      "description": "Automated percentage, fixed, or BOGO offer scoped to entire menu, category, or product.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "titleEn": { "type": "string", "maxLength": 120 },
+        "titleAr": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "enum": ["percentage", "fixed", "bogo"] },
+        "scope": { "type": "string", "enum": ["entire_menu", "category", "product"] },
+        "targetId": { "type": "string", "maxLength": 64 },
+        "value": { "type": "number" },
+        "startsAt": { "type": "string", "maxLength": 20 },
+        "endsAt": { "type": "string", "maxLength": 20 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "titleEn", "titleAr", "type", "scope", "targetId", "value", "startsAt", "endsAt", "active", "updatedAt"]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Customer-entered discount code with expiry, min order, cap, and usage limits.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "code": { "type": "string", "maxLength": 32 },
+        "discountType": { "type": "string", "enum": ["percentage", "fixed"] },
+        "value": { "type": "number" },
+        "minOrderJd": { "type": "number" },
+        "maxDiscountJd": { "type": "number" },
+        "maxUsage": { "type": "number" },
+        "maxUsagePerCustomer": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "expiresAt": { "type": "string", "maxLength": 20 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "discountType", "value", "minOrderJd", "maxDiscountJd", "maxUsage", "maxUsagePerCustomer", "usedCount", "expiresAt", "active", "updatedAt"]
+    },
+    "DeliveryConfig": {
+      "title": "DeliveryConfig",
+      "description": "Dynamic delivery pricing mode and distance parameters.",
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string", "enum": ["fixed_zone", "base_plus_distance", "combined"] },
+        "baseFeeJd": { "type": "number" },
+        "pricePerKmJd": { "type": "number" },
+        "minFeeJd": { "type": "number" },
+        "maxFeeJd": { "type": "number" },
+        "maxDistanceKm": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mode", "baseFeeJd", "pricePerKmJd", "minFeeJd", "maxFeeJd", "maxDistanceKm", "updatedAt"]
+    },
+    "DeliveryZone": {
+      "title": "DeliveryZone",
+      "description": "Configured delivery zone with center coordinates, radius, and fixed fee.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "nameEn": { "type": "string", "maxLength": 120 },
+        "nameAr": { "type": "string", "maxLength": 120 },
+        "fixedFeeJd": { "type": "number" },
+        "active": { "type": "boolean" },
+        "centerLat": { "type": "number" },
+        "centerLng": { "type": "number" },
+        "radiusKm": { "type": "number" }
+      },
+      "required": ["id", "nameEn", "nameAr", "fixedFeeJd", "active", "centerLat", "centerLng", "radiusKm"]
+    },
+    "RoleAssignment": {
+      "title": "RoleAssignment",
+      "description": "RBAC role mapping (owner, staff, driver) keyed by auth UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "staff", "driver"] },
+        "active": { "type": "boolean" },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "displayName", "role", "active", "addedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Order record with locked delivery fee, sandbox payment status, 8-stage tracking, and PII protection.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "totalJd": { "type": "number" },
+        "status": { "type": "string", "enum": ["received", "confirmed", "preparing", "ready", "driver_assigned", "picked_up", "on_the_way", "delivered", "rejected", "cancelled"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "userId", "customerName", "customerPhone", "totalJd", "status", "updatedAt"]
+    },
+    "DriverLocation": {
+      "title": "DriverLocation",
+      "description": "Consent-gated active driver GPS coordinates cleared upon delivery completion.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128 },
+        "driverId": { "type": "string", "maxLength": 128 },
+        "driverName": { "type": "string", "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "driverId", "driverName", "lat", "lng", "active", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": { "schema": { "$ref": "#/entities/Category" }, "description": "Menu categories" },
+    "/menuItems/{itemId}": { "schema": { "$ref": "#/entities/MenuItem" }, "description": "Menu products" },
+    "/storeSettings/{docId}": { "schema": { "$ref": "#/entities/StoreSettings" }, "description": "Site content & info" },
+    "/promotions/{promoId}": { "schema": { "$ref": "#/entities/Promotion" }, "description": "Automated promotions" },
+    "/promoCodes/{codeId}": { "schema": { "$ref": "#/entities/PromoCode" }, "description": "Promo codes" },
+    "/deliveryConfig/{docId}": { "schema": { "$ref": "#/entities/DeliveryConfig" }, "description": "Delivery fee formula" },
+    "/deliveryZones/{zoneId}": { "schema": { "$ref": "#/entities/DeliveryZone" }, "description": "Delivery zones" },
+    "/roleAssignments/{uid}": { "schema": { "$ref": "#/entities/RoleAssignment" }, "description": "RBAC roles" },
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/Order" }, "description": "Customer orders" },
+    "/driverLocations/{orderId}": { "schema": { "$ref": "#/entities/DriverLocation" }, "description": "Live driver GPS while delivering" }
+  }
+}

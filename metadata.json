@@ -1,0 +1,8 @@
+{
+  "name": "Fluffy Burger Menu",
+  "description": "Official bilingual digital menu, ordering cart, and live admin manager for Fluffy Burger in Zarqa and Amman, Jordan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

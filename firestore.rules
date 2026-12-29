@@ -1,0 +1,316 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedOwner() {
+      return isVerifiedUser() && request.auth.token.email == 'mhdgh726@gmail.com';
+    }
+
+    function roleDoc() {
+      return get(/databases/$(database)/documents/roleAssignments/$(request.auth.uid)).data;
+    }
+
+    function hasRoleDoc() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/roleAssignments/$(request.auth.uid));
+    }
+
+    function isOwner() {
+      return isBootstrappedOwner() || (hasRoleDoc() && roleDoc().active == true && roleDoc().role == 'owner');
+    }
+
+    function isStaff() {
+      return isOwner() || (hasRoleDoc() && roleDoc().active == true && roleDoc().role == 'staff');
+    }
+
+    function isDriver() {
+      return isOwner() || (hasRoleDoc() && roleDoc().active == true && roleDoc().role == 'driver');
+    }
+
+    function isOptionalPositiveNumber(data, key) {
+      return !(key in data) || data[key] == null || (data[key] is number && data[key] >= 0 && data[key] <= 10000);
+    }
+
+    function isValidStringArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 160));
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidCategory(data) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 80
+        && data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 80
+        && data.descriptionEn is string && data.descriptionEn.size() <= 240
+        && data.descriptionAr is string && data.descriptionAr.size() <= 240
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.active is bool
+        && data.source in ['official_menu', 'custom_addition']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 64 && data.categoryId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120
+        && data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 120
+        && data.descriptionEn is string && data.descriptionEn.size() <= 600
+        && data.descriptionAr is string && data.descriptionAr.size() <= 600
+        && isValidStringArray(data.ingredientsEn, 25)
+        && isValidStringArray(data.ingredientsAr, 25)
+        && data.imageUrl is string && data.imageUrl.size() <= 1024
+        && data.swatchHex is string && data.swatchHex.matches('^#[0-9a-fA-F]{6}$')
+        && data.pricingMode in ['sandwich_meal', 'single', 'combo_pack']
+        && isOptionalPositiveNumber(data, 'sandwichPrice')
+        && isOptionalPositiveNumber(data, 'mealPrice')
+        && isOptionalPositiveNumber(data, 'singlePrice')
+        && data.mealIncludesEn is string && data.mealIncludesEn.size() <= 300
+        && data.mealIncludesAr is string && data.mealIncludesAr.size() <= 300
+        && data.portionLabelEn is string && data.portionLabelEn.size() <= 120
+        && data.portionLabelAr is string && data.portionLabelAr.size() <= 120
+        && data.spiceOptions is list && data.spiceOptions.size() <= 5 && data.spiceOptions.hasOnly(['Mild', 'Spicy', 'Hot'])
+        && data.allowExtraCrispy is bool
+        && data.allowSauceAddon is bool
+        && (!('featured' in data) || data.featured is bool)
+        && data.available is bool
+        && data.source in ['official_menu', 'custom_addition']
+        && data.confirmationStatus in ['verified', 'needs_confirmation']
+        && data.confirmationNoteEn is string && data.confirmationNoteEn.size() <= 400
+        && data.confirmationNoteAr is string && data.confirmationNoteAr.size() <= 400
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 5000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.brandNameEn is string && data.brandNameEn.size() >= 1 && data.brandNameEn.size() <= 80
+        && data.brandNameAr is string && data.brandNameAr.size() >= 1 && data.brandNameAr.size() <= 80
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 80
+        && data.taxNoticeEn is string && data.taxNoticeEn.size() <= 240
+        && data.taxNoticeAr is string && data.taxNoticeAr.size() <= 240
+        && data.menuReferenceDate is string && data.menuReferenceDate.size() <= 80
+        && isValidStringArray(data.branches, 12)
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10
+        && data.seeded is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromotion(data) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 120
+        && data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 120
+        && data.type in ['percentage', 'fixed', 'bogo']
+        && data.scope in ['entire_menu', 'category', 'product']
+        && data.targetId is string && data.targetId.size() <= 64
+        && data.value is number && data.value >= 0 && data.value <= 1000
+        && data.startsAt is string && data.startsAt.size() <= 20
+        && data.endsAt is string && data.endsAt.size() <= 20
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromoCode(data) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32
+        && data.discountType in ['percentage', 'fixed']
+        && data.value is number && data.value >= 0 && data.value <= 1000
+        && data.minOrderJd is number && data.minOrderJd >= 0 && data.minOrderJd <= 10000
+        && data.maxDiscountJd is number && data.maxDiscountJd >= 0 && data.maxDiscountJd <= 10000
+        && data.maxUsage is number && data.maxUsage >= 0 && data.maxUsage <= 1000000
+        && data.maxUsagePerCustomer is number && data.maxUsagePerCustomer >= 0 && data.maxUsagePerCustomer <= 1000
+        && data.usedCount is number && data.usedCount >= 0 && data.usedCount <= 1000000
+        && data.expiresAt is string && data.expiresAt.size() <= 20
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeliveryConfig(data) {
+      return data.mode in ['fixed_zone', 'base_plus_distance', 'combined']
+        && data.baseFeeJd is number && data.baseFeeJd >= 0 && data.baseFeeJd <= 100
+        && data.pricePerKmJd is number && data.pricePerKmJd >= 0 && data.pricePerKmJd <= 50
+        && data.minFeeJd is number && data.minFeeJd >= 0 && data.minFeeJd <= 100
+        && data.maxFeeJd is number && data.maxFeeJd >= 0 && data.maxFeeJd <= 500
+        && data.maxDistanceKm is number && data.maxDistanceKm >= 0 && data.maxDistanceKm <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeliveryZone(data) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120
+        && data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 120
+        && data.fixedFeeJd is number && data.fixedFeeJd >= 0 && data.fixedFeeJd <= 100
+        && data.active is bool
+        && data.centerLat is number && data.centerLat >= -90 && data.centerLat <= 90
+        && data.centerLng is number && data.centerLng >= -180 && data.centerLng <= 180
+        && data.radiusKm is number && data.radiusKm > 0 && data.radiusKm <= 100;
+    }
+
+    function isValidRoleAssignment(data) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['owner', 'staff', 'driver']
+        && data.active is bool
+        && data.addedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 40
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerPhone is string && data.customerPhone.size() >= 4 && data.customerPhone.size() <= 40
+        && data.totalJd is number && data.totalJd >= 0 && data.totalJd <= 50000
+        && data.deliveryFeeJd is number && data.deliveryFeeJd >= 0 && data.deliveryFeeJd <= 500
+        && data.summaryText is string && data.summaryText.size() >= 1 && data.summaryText.size() <= 2400
+        && data.status in ['received', 'confirmed', 'preparing', 'ready', 'driver_assigned', 'picked_up', 'on_the_way', 'delivered', 'rejected', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDriverLocation(data) {
+      return data.orderId is string && data.orderId.size() >= 1 && data.orderId.size() <= 128
+        && data.driverId is string && data.driverId.size() >= 1 && data.driverId.size() <= 128
+        && data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 120
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Collections ----
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if isStaff() || resource.data.active == true;
+      allow create: if isOwner() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().id == categoryId && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isOwner() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['nameEn', 'nameAr', 'descriptionEn', 'descriptionAr', 'sortOrder', 'active', 'source', 'updatedAt']);
+      allow delete: if isOwner() && isValidId(categoryId);
+    }
+
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if isStaff() || resource.data.available == true;
+      allow create: if isOwner() && isValidId(itemId) && isValidMenuItem(incoming()) && incoming().id == itemId && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId) && isValidMenuItem(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && (
+        (isOwner() && incoming().diff(existing()).affectedKeys().hasOnly([
+          'categoryId', 'nameEn', 'nameAr', 'descriptionEn', 'descriptionAr',
+          'ingredientsEn', 'ingredientsAr', 'imageUrl', 'swatchHex', 'pricingMode',
+          'sandwichPrice', 'mealPrice', 'singlePrice',
+          'mealIncludesEn', 'mealIncludesAr', 'portionLabelEn', 'portionLabelAr',
+          'spiceOptions', 'allowExtraCrispy', 'allowSauceAddon', 'featured', 'available',
+          'source', 'confirmationStatus', 'confirmationNoteEn', 'confirmationNoteAr',
+          'sortOrder', 'updatedAt'
+        ])) ||
+        (isStaff() && incoming().diff(existing()).affectedKeys().hasOnly(['available', 'updatedAt']))
+      );
+      allow delete: if isOwner() && isValidId(itemId);
+    }
+
+    match /storeSettings/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create, update: if isOwner() && isValidId(docId) && isValidStoreSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isOwner() && isValidId(docId);
+    }
+
+    match /promotions/{promoId} {
+      allow get: if isValidId(promoId);
+      allow list: if isOwner() || resource.data.active == true;
+      allow create, update: if isOwner() && isValidId(promoId) && isValidPromotion(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isOwner() && isValidId(promoId);
+    }
+
+    match /promoCodes/{codeId} {
+      allow get: if isValidId(codeId);
+      allow list: if isOwner() || resource.data.active == true;
+      allow create, update: if isOwner() && isValidId(codeId) && isValidPromoCode(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isOwner() && isValidId(codeId);
+    }
+
+    match /deliveryConfig/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create, update: if isOwner() && isValidId(docId) && isValidDeliveryConfig(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isOwner() && isValidId(docId);
+    }
+
+    match /deliveryZones/{zoneId} {
+      allow get: if isValidId(zoneId);
+      allow list: if isOwner() || resource.data.active == true;
+      allow create, update: if isOwner() && isValidId(zoneId) && isValidDeliveryZone(incoming());
+      allow delete: if isOwner() && isValidId(zoneId);
+    }
+
+    match /roleAssignments/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (request.auth.uid == uid || isOwner());
+      allow list: if isOwner() && resource.data.role is string;
+      allow create, update: if isOwner() && isValidId(uid) && isValidRoleAssignment(incoming()) && incoming().id == uid && incoming().addedAt == request.time;
+      allow delete: if isOwner() && isValidId(uid);
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isVerifiedUser() && (request.auth.uid == adminUid || isOwner());
+      allow list: if isOwner() && resource.data.uid is string;
+      allow create: if isOwner() && isValidId(adminUid);
+      allow update: if false;
+      allow delete: if isOwner() && isValidId(adminUid);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isVerifiedUser() && (
+        resource.data.userId == request.auth.uid || isStaff() || (isDriver() && resource.data.assignedDriverId == request.auth.uid)
+      );
+      allow list: if isVerifiedUser() && (
+        isStaff() || resource.data.userId == request.auth.uid || (isDriver() && resource.data.assignedDriverId == request.auth.uid)
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'received'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) && isValidOrder(incoming()) && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt && incoming().deliveryFeeJd == existing().deliveryFeeJd && incoming().updatedAt == request.time && (
+        (isStaff() && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'rejectionReason', 'prepTimeMinutes', 'assignedDriverId', 'assignedDriverName',
+          'paymentStatus', 'stageTimestamps', 'notes', 'updatedAt'
+        ])) ||
+        (isDriver() && existing().assignedDriverId == request.auth.uid && existing().status in ['driver_assigned', 'picked_up', 'on_the_way'] && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'trackingConsentActive', 'stageTimestamps', 'updatedAt'
+        ]))
+      );
+      allow delete: if isOwner() && isValidId(orderId);
+    }
+
+    match /driverLocations/{orderId} {
+      allow get: if isValidId(orderId) && isVerifiedUser();
+      allow list: if false;
+      allow create, update: if isValidId(orderId) && isDriver() && isValidDriverLocation(incoming()) && incoming().orderId == orderId && incoming().updatedAt == request.time;
+      allow delete: if isValidId(orderId) && (isDriver() || isOwner());
+    }
+  }
+}
